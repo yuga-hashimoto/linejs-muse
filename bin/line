@@ -1,6 +1,17 @@
 #!/bin/sh
 # LINEJS CLI wrapper for Muse.
-# The preload strips LINEJS's custom undici dispatcher so fetch goes
-# through Muse's egress proxy (see strip-dispatcher.mjs).
+# 1. The preload strips LINEJS's custom undici dispatcher so fetch goes
+#    through Muse's egress proxy (see strip-dispatcher.mjs).
+# 2. --no-legy-encrypted is injected by default: with the encrypted LEGY
+#    gateway, getProfile returns 404 in this environment and login fails
+#    after PIN entry (verified 2026-12-11). Pass --legy-encrypted to
+#    override.
 DIR="$(dirname "$0")"
-exec node --import "$DIR/strip-dispatcher.mjs" "$DIR/../app/node_modules/@evex-dev/linejs-cli/dist/line.mjs" "$@"
+case " $* " in
+  *" --legy-encrypted "*|*" --no-legy-encrypted "*)
+    exec node --import "$DIR/strip-dispatcher.mjs" "$DIR/../app/node_modules/@evex-dev/linejs-cli/dist/line.mjs" "$@"
+    ;;
+  *)
+    exec node --import "$DIR/strip-dispatcher.mjs" "$DIR/../app/node_modules/@evex-dev/linejs-cli/dist/line.mjs" --no-legy-encrypted "$@"
+    ;;
+esac
