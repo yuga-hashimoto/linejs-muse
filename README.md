@@ -9,8 +9,8 @@ Muse（Metaのパーソナルエージェント）からLINEを操作するた�
 
 1. **通信が落ちる**：LINEJSは自前のundici Agent（dispatcher）で通信するため、Museのegressプロキシを迂回します。MuseのVMから直接接続すると `ERR_SSL_WRONG_VERSION_NUMBER` でログイン自体が失敗します。対策として `bin/strip-dispatcher.mjs` でdispatcherを外し、プロキシ経由のデフォルト通信に戻します。これでログインセッション作成が200で通ることを確認済みです。
 2. **MCPの登録先がない**：Museには任意のstdio MCPサーバーを登録する設定画面がありません。Museからは、MCPツール（`execute_linejs_cli`）と同じコマンド面を持つCLIを直接呼ぶ形にします。MCPサーバー自体は他のクライアント用にそのまま使えます。
-3. **暗号化ゲートウェイで404**：デフォルトのLEGY暗号化ゲートウェイ経由だと、PIN入力後に `getProfile` が404でログインが失敗します（2026-12-11実測）。ラッパーが `--no-legy-encrypted` をデフォルト注入して回避します。
-4. **スマホ完結が前提**：Museユーザーはスマホアプリが主です。QRコードを別画面で読む手順は使えないので、ログインはメールアドレス＋パスワード方式を本線にし、QRは「画像を保存してLINEのライブラリから読む」方式を代替として用意します。
+3. **暗号化ゲートウェイで404**：デフォルトのLEGY暗号化ゲートウェイ経由だと、PIN入力後に `getProfile` が404でログインが失敗します（2026-12-11実測）。ラッパーが `--no-legy-encrypted` をデフォルト注入して回避します
+4. **利用環境でログイン方式が変わる**：PCが使える人はQRコード方式（パスワード不要）、スマホだけの人はメールアドレス＋パスワード方式。どちらかはMuseがメッセージの送信元から判断して自動で選びます。スマホだけでもQR画像を保存してLINEのライブラリから読む代替はあります。
 
 ## 構成
 
@@ -24,9 +24,17 @@ Muse（Metaのパーソナルエージェント）からLINEを操作するた�
 - `prompts/setup-prompt.md`：Museに貼るだけの依頼プロンプト
 - `test/security.test.mjs`：ガードレール・暗号化・ワンタイムサーバーの自動テスト（`npm test`）
 
+## 前提条件
+
+- Node.js `^22.18.0 || ^24.11.0 || >=26.0.0`（`node --version` で確認）と npm
+- git
+- LINEアカウント（初回はサブアカウント推奨）
+
 ## インストール（Museにやらせる想定）
 
 ```sh
+git clone https://github.com/yuga-hashimoto/linejs-muse.git
+cd linejs-muse
 bash install.sh
 bin/line doctor --json
 bin/line commands --json
@@ -38,19 +46,21 @@ bin/line commands --json
 npm test
 ```
 
+期待結果：`--version` は `0.1.6`、`commands --json` は133コマンド、未ログイン時の `auth status --json` は `PROFILE_NOT_FOUND` エラーが正常です（ログイン後に `authenticated: true` になります）。
+
 ## ログイン
 
 LINE側の事前設定：メールアドレス登録、パスワード設定、設定→アカウント→「ログイン許可」オン。
 
 利用環境で経路を分けます。**判断はMuse自身がやります**。Museはメッセージの送信元（Android/iOSアプリ、Web、デスクトップ）と利用可能なブラウザを知っているので、ユーザーに聞かずに経路を選べます。文脈で決まらないときだけ1つ質問します。
 
-- **PCが使える人：QRコード方式**。MuseがQR画像をチャットに送り、スマホのLINEで読み取るだけ。パスワードの受け渡し自体が不要で一番安全です
+- **PCが使える人：QRコード方式**。`bin/line auth login --qr` を実行するとQRログインURLが発行されます。URLは秘密情報なので、チャットに平文で貼らず `bin/qr_png.py` でPNG化して画像として送り（URLは標準入力で渡す）、スマホのLINEで読み取ってもらいます。ログイン完了または期限切れでPNGは削除します。パスワードの受け渡し自体が不要で一番安全です
 - **スマホだけの人：メールアドレス＋パスワード方式（`bin/space-crypto.mjs`）**。LINE側の事前設定が前提で、初回は認証番号（PIN）をLINEアプリに入力します。
   1. `node bin/space-crypto.mjs init` で使い捨て鍵ペアとハイブリッド暗号化フォームHTMLを生成
-  2. Museが自動でログイン用スペースを作成し、端末内で暗号化された暗号文だけを保存
+  2. Museが自動でログイン用スペースを作成し、端末内で暗号化された暗号文だけを保存。スペースのアクションは `save_ciphertext`（暗号文1件を保存・上書き）／`get_ciphertext`（暗号文と保存時刻を返す）／`clear_ciphertext`（削除）の3つだけに固定し、平文を保存・送信・ログに出す実装は禁止
   3. 暗号文を標準入力から `node bin/space-crypto.mjs login --session <sessionId>` へ渡して復号→CLIへパイプ（完了・失敗を問わず秘密鍵は `finally` でゼロ上書き削除）
 - パスワードの受け渡し：チャットに平文を貼らないこと。`bin/line` でも `--password` のargv指定はブロックされます
-- スマホだけでもQR画像（`bin/qr_png.py`）を保存してLINEのQRリーダーのライブラリから読む代替はありますが、メール方式が本線です
+- スマホだけでもQR画像（`bin/qr_png.py`）を保存してLINEのQRリーダーのライブラリから読む代替はあります
 
 セッションは `~/.linejs/default.json`（`0600`）に保存されます。認証トークンとE2EEキーを含むため、共有・コミット厳禁です。
 
