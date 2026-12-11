@@ -1,5 +1,5 @@
 name: "linejs_muse"
 title: "LINEJS for Muse"
-description: "Operate the user's LINE account from Muse through the LINEJS CLI, adapted for Muse's proxy and smartphone-first login."
+description: "Operate the user's LINE account from Muse through the hardened LINEJS CLI wrapper (read chats, send messages, check contacts / LINEのトーク確認・メッセージ送信・連絡先確認)."
 category: "Work and knowledge"
 include_in_prompt: false
