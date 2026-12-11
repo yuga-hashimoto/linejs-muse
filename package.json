@@ -1,1 +1,17 @@
-{"bin":{"line-muse":"bin/line"},"description":"Operate LINE from Muse through the LINEJS CLI, adapted for Muse's egress proxy and smartphone-first login","engines":{"node":"^22.18.0 || ^24.11.0 || >=26.0.0"},"license":"MIT","name":"linejs-muse","scripts":{"install-cli":"bash install.sh"},"version":"0.1.0"}
+{
+  "name": "linejs-muse",
+  "version": "0.2.0",
+  "description": "Operate LINE from Muse through the LINEJS CLI, adapted for Muse's egress proxy and smartphone-first login",
+  "license": "MIT",
+  "bin": {
+    "line-muse": "bin/line"
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
+  "scripts": {
+    "install-cli": "bash install.sh",
+    "doctor": "bin/line doctor --json",
+    "test": "node --test test/*.test.mjs"
+  }
+}
