@@ -1,0 +1,10 @@
+LINEJS for Muse is an adaptation layer for Muse, built on top of the
+upstream LINEJS project by evex-dev:
+
+- https://github.com/evex-dev/linejs
+- npm: @evex-dev/linejs-cli, @evex-dev/linejs
+
+Upstream LINEJS is licensed under the MIT License. This repository does not
+vendor upstream code; install.sh fetches the pinned upstream package from npm.
+This project is not affiliated with LINE Corporation or LY Corporation.
+LINE is a trademark of LY Corporation.

@@ -1,0 +1,6 @@
+#!/bin/sh
+# LINEJS CLI wrapper for Muse.
+# The preload strips LINEJS's custom undici dispatcher so fetch goes
+# through Muse's egress proxy (see strip-dispatcher.mjs).
+DIR="$(dirname "$0")"
+exec node --import "$DIR/strip-dispatcher.mjs" "$DIR/../app/node_modules/@evex-dev/linejs-cli/dist/line.mjs" "$@"

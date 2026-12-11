@@ -1,0 +1,5 @@
+name: "linejs_muse"
+title: "LINEJS for Muse"
+description: "Operate the user's LINE account from Muse through the LINEJS CLI, adapted for Muse's proxy and smartphone-first login."
+category: "Work and knowledge"
+include_in_prompt: false
